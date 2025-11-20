@@ -6,7 +6,7 @@ Dataset limpio de indicadores de desarrollo a nivel provincial en el Perú, basa
 
 ## Variables incluidas:
 
-1. **Provincia** - Nombre de la provincia
+1. **provincia** - Nombre de la provincia
 2. **bajo_peso** - Porcentaje de nacidos vivos con bajo peso al nacer (2020)
 3. **desnutricion** - Porcentaje de desnutrición crónica en niños <5 años (2020)
 4. **anemia** - Porcentaje de anemia en niños 6-35 meses (2020)
