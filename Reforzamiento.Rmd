@@ -1,0 +1,175 @@
+---
+title: "Repaso Final"
+author: "Jeremy Sandoval"
+date: "2025-11-20"
+output: html_document
+---
+
+```{r}
+library(rio)
+data = import("data_reforzamiento.csv")
+```
+
+Pregunta 1: Análisis de la EFA
+
+```{r}
+names(data)
+```
+
+```{r}
+library(psych)
+lista_variables = c("bajo_peso", "desnutricion", "anemia", 
+                    "devengado_actividad", "devengado_inversion")
+data_efa = data[lista_variables]
+```
+
+
+```{r}
+library(magrittr)
+head(data_efa,10)%>% rmarkdown::paged_table()
+
+library(polycor)
+corMatrix=polycor::hetcor(data_efa)$correlations
+round(corMatrix,2)
+```
+
+```{r}
+library(ggcorrplot)
+ggcorrplot(corMatrix)
+```
+
+Pasos de análisi para la EFA:
+
+```{r}
+library(psych)
+psych::KMO(corMatrix)
+```
+En este análisis observamos que son menores a 0.6; por tanto no explican del todo. Se muestra, en ese sentido, que las variables son más independientes entre sí
+
+
+Hnula: La matriz de correlación es una matriz identidad
+
+```{r}
+cortest.bartlett(corMatrix,n=nrow(data_efa))$p.value>0.05
+```
+
+Hnula: La matriz de correlación es una matriz singular.
+
+```{r}
+library(matrixcalc)
+is.singular.matrix(corMatrix)
+```
+
+
+```{r}
+fa.parallel(data_efa, fa = 'fa',correct = T,plot = F)
+```
+```{r}
+library(GPArotation)
+resfa = fa  (data_efa,
+            nfactors = 2,
+            cor = 'mixed',
+            rotate = "varimax", #oblimin?
+            fm="minres")
+print(resfa$loadings)
+```
+
+```{r}
+print(resfa$loadings,cutoff = 0.5)
+```
+¿Qué variablesaportaron más a los factores?
+
+```{r}
+sort(resfa$communality)
+```
+¿Qué variables contribuyen a la construcción de más de un factor?
+
+```{r}
+sort(resfa$complexity)
+```
+```{r}
+resfa$TLI 
+resfa$rms 
+resfa$RMSEA 
+resfa$BIC
+```
+
+```{r}
+as.data.frame(resfa$scores)%>%head()
+```
+
+```{r}
+library(BBmisc)
+data$ivia_efa=resfa$scores[,1]
+ggplot(data=data, aes(x=ivia, y=ivia_efa)) + 
+  geom_point() + 
+  theme_minimal() + 
+  labs(x="Índice de Vulnerabilidad (IVIA original)", 
+       y="Factor de Vulnerabilidad (EFA)")
+```
+```{r}
+data$gasto_efa = resfa$scores[,2]
+```
+
+```{r}
+data$promedio_gasto = (data$devengado_actividad + data$devengado_inversion) / 2
+ggplot(data=data, aes(x=promedio_gasto, y=gasto_efa)) + 
+  geom_point() + 
+  theme_minimal() + 
+  labs(x="Promedio de Gasto Público (original)", 
+       y="Factor de Gasto Público (EFA)")
+```
+
+
+Pregunta 2: Clusters
+
+```{r}
+dataClus = data[, c("ivia", "ide", "idh")]
+dataClus = scale(dataClus) 
+g.dist = dist(dataClus, method = "euclidean")
+```
+
+AGNES
+
+```{r}
+library(factoextra)
+library(cluster)
+fviz_nbclust(dataClus, hcut,diss=g.dist,method = "gap_stat",k.max = 10,verbose = F,hc_func = "agnes")
+```
+
+```{r}
+set.seed(123)
+library(factoextra)
+res.agnes = hcut(g.dist, k = 3,hc_func='agnes',hc_method = "ward.D")
+dataClus$agnes=res.agnes$cluster
+head(dataClus,15)%>%kbl()%>%kable_styling
+```
+
+```{r}
+fviz_dend(res.agnes, cex = 0.7, horiz = T,main = "")
+```
+
+```{r}
+fviz_silhouette(res.agnes,print.summary = F)
+```
+
+
+PAM
+
+```{r}
+dataClus_limpio = na.omit(dataClus)
+print(paste("Filas eliminadas:", nrow(dataClus) - nrow(dataClus_limpio)))
+```
+
+
+```{r}
+library(factoextra)
+library(cluster)
+fviz_nbclust(dataClus_limpio,
+             pam,      
+             method = "gap_stat",
+             k.max = 10,
+             verbose = F)
+```
+
+
